@@ -7,6 +7,28 @@ import type { MeasureText } from './types';
 const measure: MeasureText = (text, style) => [...text].length * (style === 'title' ? 40 : 20);
 
 describe('measured layout', () => {
+    it('continues a paragraph on the current card when at least two lines fit', () => {
+        const compact = { ...editorial, width: 100, margin: 0, top: 0, bottom: 300, lineHeight: 50, gap: 20 };
+        const document = parseMarkdown(`${'A'.repeat(20)}\n\n${'B'.repeat(50)}`);
+        const cards = layoutCards(document, (text) => text.length * 10, compact);
+        const firstCardText = cards[1].operations.map((operation) => operation.text).join('');
+        const secondCardText = cards[2].operations.map((operation) => operation.text).join('');
+
+        expect(firstCardText).toBe('A'.repeat(20) + 'B'.repeat(30));
+        expect(secondCardText).toBe('B'.repeat(20));
+    });
+
+    it('keeps one blank line between paragraphs and avoids leaving a single orphan line', () => {
+        const compact = { ...editorial, width: 100, margin: 0, top: 0, bottom: 300, lineHeight: 50, gap: 20 };
+        const document = parseMarkdown(`${'A'.repeat(40)}\n\n${'B'.repeat(30)}`);
+        const cards = layoutCards(document, (text) => text.length * 10, compact);
+        const firstParagraph = cards[1].operations.filter((operation) => operation.text.includes('A'));
+        const nextParagraph = cards[2].operations.map((operation) => operation.text).join('');
+
+        expect(firstParagraph.map((operation) => operation.y)).toEqual([0, 50, 100, 150]);
+        expect(nextParagraph).toBe('B'.repeat(30));
+    });
+
     it('preserves text through long paragraph and token pagination', () => {
         const source = 'First **bold** paragraph.\n\n' + 'word '.repeat(1200) + 'Z'.repeat(200);
         const document = parseMarkdown(source, 'Test.md');

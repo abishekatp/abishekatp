@@ -91,9 +91,12 @@ export function layoutCards(document: CardDocument, measure: MeasureText, templa
         const lineHeight = block.kind === 'heading' ? Math.ceil(template.fonts.heading.size * 70 / 48) : template.lineHeight;
         const height = lines.length * lineHeight;
         const headingReserve = block.kind === 'heading' && document.blocks[index + 1] ? template.gap + template.lineHeight * 2 : 0;
-        if (current.operations.length && cursor + height + headingReserve > template.bottom && height + headingReserve <= template.bottom - template.top) newCard('content');
+        const availableLines = Math.floor((template.bottom - cursor) / lineHeight);
+        const paragraphNeedsFreshCard = block.kind === 'paragraph' && lines.length > availableLines && availableLines < 2;
+        const otherBlockNeedsFreshCard = block.kind !== 'paragraph' && cursor + height + headingReserve > template.bottom && height + headingReserve <= template.bottom - template.top;
+        if (current.operations.length && (paragraphNeedsFreshCard || otherBlockNeedsFreshCard)) newCard('content');
         place(lines, lineHeight, indent, 'content');
-        cursor += template.gap;
+        cursor += block.kind === 'paragraph' ? lineHeight : template.gap;
     });
     return cards;
 }
